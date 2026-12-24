@@ -202,7 +202,8 @@ override.tf.json
 .terraformrc
 terraform.rc
 
-### Wrangler ###
+### Wrangler / Cloudflare ###
 .wrangler/
+.cloudflare/
 .dev.vars*
 worker-configuration.d.ts

@@ -1,30 +1,37 @@
 {
   "name": "ethanhassett.com",
   "type": "module",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "scripts": {
-    "types": "wrangler types",
-    "check": "npm run types && astro check",
+    "types": "cf workers types",
+    "check": "npm run types && astro check && npm run check:ts",
+    "check:ts": "node ./node_modules/@typescript/native/bin/tsc --noEmit",
     "dev": "npm run types && astro dev",
-    "build": "npm run check && astro build",
+    "build": "npm run check && cf build",
     "preview": "astro preview",
-    "deploy": "wrangler deploy",
-    "deploy:preview": "wrangler preview"
+    "deploy": "cf deploy --prebuilt",
+    "deploy:preview": "cf previews deploy"
   },
   "dependencies": {
-    "@astrojs/check": "^0.9.10",
-    "@astrojs/cloudflare": "^14.3.3",
-    "@astrojs/sitemap": "^3.7.4",
-    "@tailwindcss/vite": "^4.3.3",
-    "astro": "^7.3.5",
-    "mailgun.js": "^14.0.1",
-    "tailwindcss": "^4.3.3",
-    "typescript": "^6.0.3"
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/cloudflare": "^15.0.0",
+    "@astrojs/sitemap": "^3.7.8",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.3",
+    "mailgun.js": "^14.1.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "devDependencies": {
-    "prettier": "^3.9.9",
+    "@cloudflare/vite-plugin": "^2.0.0",
+    "@typescript/native": "npm:typescript@^7.1.2",
+    "cf": "^1.4.0",
+    "prettier": "^3.10.3",
     "prettier-plugin-astro": "0.14.1",
-    "prettier-plugin-tailwindcss": "^0.8.1",
-    "wrangler": "^4.147.0"
+    "prettier-plugin-tailwindcss": "^0.8.1"
+  },
+  "overrides": {
+    "@astrojs/language-server": "2.17.3",
+    "@astrojs/astro2tsx": "0.1.5"
   }
 }

@@ -17,7 +17,7 @@ Repo for https://ethanhassett.com
 - Follow [conventional commits v1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) for commits _and_ PR titles.
 - For IaC changes, follow [the Terraform best practices](https://www.terraform-best-practices.com) as close as possible.
 - Make sure any app code changes also include a version bump, following [Semantic Versioning](https://semver.org).
-- Use Node.js 24.21.0 LTS from [`.tool-versions`](./.tool-versions). [The build version file](./app/.node-version) mirrors this pin for Workers Builds, and CI checks that they match.
+- Use Node.js 26.15.1 from [`.tool-versions`](./.tool-versions). [The build version file](./app/.node-version) mirrors this pin for Workers Builds, and CI checks that they match.
 
 Install dependencies:
 
@@ -35,20 +35,20 @@ Run `npm run dev` for Astro's local Workers runtime with hot reload. The default
 
 ```sh
 npm run types       # Generate runtime and binding declarations
-npm run check       # Generate types and check Astro/TypeScript
+npm run check       # Generate types, check Astro, and run TypeScript 7
 npm run build       # Check and build the Worker
 npm run preview     # Preview the built Worker locally
 ```
 
-`npm run preview` is local-only. `npm run deploy` publishes production, while `npm run deploy:preview` publishes a Preview named after the current branch. Both require a build first.
+`npm run preview` is local-only. `npm run deploy` publishes the output of a preceding `npm run build`; `npm run deploy:preview` builds and publishes a Preview named after the current branch. Preview builds use their own Turnstile site key. Both deploy commands require Cloudflare authentication.
 
-Generated bindings are ignored by git and regenerated before development and builds. `secrets.required` declares secret names so CI can generate types without live secret values.
+Generated bindings are ignored by git and regenerated before development and builds. `bindings.secret()` declares secret names so CI can generate types without live secret values.
 
-Astro 7, Cloudflare adapter 14, and TypeScript 6 are used. TypeScript 7 is deferred until Astro Check supports it. Astro's formatter remains at 0.14.1 because the latest v1 formatter does not yet work with published Tailwind class sorting; the changelog's 0.14.2 fallback is not published.
+Astro Check uses the TypeScript 6 compatibility API alongside the TypeScript 7 compiler. The Astro language server and converter are pinned to working versions because the latest converter fails to initialize. Astro's formatter remains at 0.14.1 because the latest v1 formatter does not yet work with published Tailwind class sorting; the changelog's 0.14.2 fallback is not published.
 
 # Deployment
 
-The deployment process follows [GitHub Flow](https://githubflow.github.io). Version 2.0.0 targets Cloudflare Workers, not Pages. GitHub Actions performs PR checks and creates releases; [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) owns application deployment and branch previews.
+The deployment process follows [GitHub Flow](https://githubflow.github.io). Version 2.x.x targets Cloudflare Workers, not Pages. GitHub Actions performs PR checks and creates releases; [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) owns application deployment and branch previews.
 
 ## Infrastructure
 

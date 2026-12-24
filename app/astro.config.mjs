@@ -15,6 +15,34 @@ export default defineConfig({
   }),
   integrations: [sitemap()],
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [
+      tailwindcss(),
+      {
+        // Remove once the Cloudflare adapter handles exports in its frontmatter scan.
+        name: "fix-astro-frontmatter-scan",
+        apply: "serve",
+        configEnvironment(name) {
+          if (!["astro", "ssr", "prerender"].includes(name)) return;
+          return {
+            optimizeDeps: {
+              rolldownOptions: {
+                plugins: [
+                  {
+                    name: "fix-prerender-export-in-scan",
+                    transform(code, id) {
+                      if (!id.endsWith(".astro")) return;
+                      return code.replace(
+                        /^(\s*)export\s+(?=const\s+prerender\s*=)/gm,
+                        "$1",
+                      );
+                    },
+                  },
+                ],
+              },
+            },
+          };
+        },
+      },
+    ],
   },
 });
