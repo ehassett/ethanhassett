@@ -17,7 +17,7 @@ Repo for https://ethanhassett.com
 - Follow [conventional commits v1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) for commits _and_ PR titles.
 - For IaC changes, follow [the Terraform best practices](https://www.terraform-best-practices.com) as close as possible.
 - Make sure any app code changes also include a version bump, following [Semantic Versioning](https://semver.org).
-- Use Node.js 26.15.1 from [`.tool-versions`](./.tool-versions). [The build version file](./app/.node-version) mirrors this pin for Workers Builds, and CI checks that they match.
+- Use Node.js 26.15.1 from [`app/.tool-versions`](./app/.tool-versions). [The build version file](./app/.node-version) mirrors this pin for Workers Builds, and CI checks that they match.
 
 Install dependencies:
 
@@ -55,6 +55,6 @@ Workers Builds uses `app` as its root directory, `npm run check` as its build co
 
 ## Infrastructure
 
-The [site infrastructure](./infrastructure/) is managed via OpenTofu.
+The [site infrastructure](./infrastructure/) is managed via OpenTofu. Its version is pinned in [`infrastructure/.tool-versions`](./infrastructure/.tool-versions).
 
 DNS records are configured through the `dns_records` variable.

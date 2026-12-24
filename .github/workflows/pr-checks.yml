@@ -54,7 +54,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version-file: .tool-versions
+          node-version-file: app/.tool-versions
           package-manager-cache: false
 
       - name: Check app directory for changes
@@ -95,7 +95,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version-file: .tool-versions
+          node-version-file: app/.tool-versions
           package-manager-cache: false
 
       - name: Ensure local, CI, and Workers build versions match
@@ -103,7 +103,7 @@ jobs:
           node --input-type=module <<'NODE'
           import assert from "node:assert/strict";
           import { readFileSync } from "node:fs";
-          const pinned = readFileSync(".tool-versions", "utf8").split(/\r?\n/).find(line => line.startsWith("nodejs ")).split(/\s+/)[1];
+          const pinned = readFileSync("app/.tool-versions", "utf8").split(/\r?\n/).find(line => line.startsWith("nodejs ")).split(/\s+/)[1];
           assert.equal(process.versions.node, pinned);
           assert.equal(readFileSync("app/.node-version", "utf8").trim(), pinned);
           console.log(`Local, CI, and Workers Builds use Node ${pinned}`);
@@ -125,26 +125,35 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version-file: .tool-versions
+          node-version-file: app/.tool-versions
           cache: npm
           cache-dependency-path: app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Start development server
+        run: npm run dev -- --host 127.0.0.1 --port 4321 > "$RUNNER_TEMP/astro-dev.log" 2>&1 &
+        env:
+          DEBUG: vite:deps
+          CF_SEND_TELEMETRY: "false"
 
       - name: Run smoke tests
         id: cypress
         uses: cypress-io/github-action@v7
         with:
           working-directory: app
-          package-manager-cache: false
-          start: bash -c 'npm run dev -- --host 127.0.0.1 --port 4321 > "$RUNNER_TEMP/astro-dev.log" 2>&1'
+          install: false
           wait-on: http://127.0.0.1:4321/
           wait-on-timeout: 120
-        env:
-          DEBUG: vite:deps
-          CF_SEND_TELEMETRY: "false"
 
       - name: Check development dependency scan
         if: ${{ !cancelled() && steps.cypress.outcome != 'skipped' }}
         run: |
+          if [[ ! -f "$RUNNER_TEMP/astro-dev.log" ]]; then
+            echo "Development server log not found."
+            exit 1
+          fi
           # The SSR optimizer finishes after its dependency scan.
           for ((attempt = 0; attempt < 30; attempt++)); do
             grep -Eq 'renaming .*/deps_ssr_temp_.* to .*/deps_ssr|Failed to run dependency scan' "$RUNNER_TEMP/astro-dev.log" && break
