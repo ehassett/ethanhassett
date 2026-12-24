@@ -9,7 +9,7 @@
     "dev": "npm run types && astro dev",
     "build": "npm run check && cf build",
     "preview": "astro preview",
-    "deploy": "cf deploy --prebuilt",
+    "deploy": "cf deploy",
     "deploy:preview": "cf previews deploy"
   },
   "dependencies": {

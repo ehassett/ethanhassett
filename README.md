@@ -40,7 +40,7 @@ npm run build       # Check and build the Worker
 npm run preview     # Preview the built Worker locally
 ```
 
-`npm run preview` is local-only. `npm run deploy` publishes the output of a preceding `npm run build`; `npm run deploy:preview` builds and publishes a Preview named after the current branch. Preview builds use their own Turnstile site key. Both deploy commands require Cloudflare authentication.
+`npm run preview` is local-only. `npm run deploy` builds and publishes production; `npm run deploy:preview` builds and publishes a Preview named after the current branch. Run `npm run check` before either deploy command. Preview builds use their own Turnstile site key. Both deploy commands require Cloudflare authentication.
 
 Generated bindings are ignored by git and regenerated before development and builds. `bindings.secret()` declares secret names so CI can generate types without live secret values.
 
@@ -49,6 +49,8 @@ Astro Check uses the TypeScript 6 compatibility API alongside the TypeScript 7 c
 # Deployment
 
 The deployment process follows [GitHub Flow](https://githubflow.github.io). Version 2.x.x targets Cloudflare Workers, not Pages. GitHub Actions performs PR checks and creates releases; [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) owns application deployment and branch previews.
+
+Workers Builds uses `app` as its root directory, `npm run check` as its build command, `npm run deploy` as its production deploy command, and `npm run deploy:preview` as its Preview command. Each deploy command builds for its target after the checks pass.
 
 ## Infrastructure
 
