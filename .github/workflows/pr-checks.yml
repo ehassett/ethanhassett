@@ -129,8 +129,33 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Run smoke tests
+        id: cypress
+        uses: cypress-io/github-action@v7
+        with:
+          working-directory: app
+          package-manager-cache: false
+          start: bash -c 'npm run dev -- --host 127.0.0.1 --port 4321 > "$RUNNER_TEMP/astro-dev.log" 2>&1'
+          wait-on: http://127.0.0.1:4321/
+          wait-on-timeout: 120
+        env:
+          DEBUG: vite:deps
+          CF_SEND_TELEMETRY: "false"
+
+      - name: Check development dependency scan
+        if: ${{ !cancelled() && steps.cypress.outcome != 'skipped' }}
+        run: |
+          # The SSR optimizer finishes after its dependency scan.
+          for ((attempt = 0; attempt < 30; attempt++)); do
+            grep -Eq 'renaming .*/deps_ssr_temp_.* to .*/deps_ssr|Failed to run dependency scan' "$RUNNER_TEMP/astro-dev.log" && break
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/astro-dev.log"
+          if grep -Fq 'Failed to run dependency scan' "$RUNNER_TEMP/astro-dev.log"; then
+            exit 1
+          fi
+          grep -Fq 'Scan completed in' "$RUNNER_TEMP/astro-dev.log"
+          grep -Eq 'renaming .*/deps_ssr_temp_.* to .*/deps_ssr' "$RUNNER_TEMP/astro-dev.log"
 
       - name: Build and dry-run Worker deployment
         run: npm run build && npm exec -- cf deploy --prebuilt --dry-run

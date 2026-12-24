@@ -38,6 +38,7 @@ npm run types       # Generate runtime and binding declarations
 npm run check       # Generate types, check Astro, and run TypeScript 7
 npm run build       # Check and build the Worker
 npm run preview     # Preview the built Worker locally
+npm run test:smoke  # Run Cypress tests against the local dev server
 ```
 
 `npm run preview` is local-only. `npm run deploy` builds and publishes production; `npm run deploy:preview` builds and publishes a Preview named after the current branch. Run `npm run check` before either deploy command. Preview builds use their own Turnstile site key. Both deploy commands require Cloudflare authentication.

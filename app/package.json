@@ -7,6 +7,7 @@
     "check": "npm run types && astro check && npm run check:ts",
     "check:ts": "node ./node_modules/@typescript/native/bin/tsc --noEmit",
     "dev": "npm run types && astro dev",
+    "test:smoke": "cypress run",
     "build": "npm run check && cf build",
     "preview": "astro preview",
     "deploy": "cf deploy",
@@ -26,6 +27,7 @@
     "@cloudflare/vite-plugin": "^2.0.0",
     "@typescript/native": "npm:typescript@^7.1.2",
     "cf": "^1.4.0",
+    "cypress": "^16.7.0",
     "prettier": "^3.10.3",
     "prettier-plugin-astro": "0.14.1",
     "prettier-plugin-tailwindcss": "^0.8.1"
@@ -33,5 +35,8 @@
   "overrides": {
     "@astrojs/language-server": "2.17.3",
     "@astrojs/astro2tsx": "0.1.5"
+  },
+  "allowScripts": {
+    "cypress@16.7.0": true
   }
 }
