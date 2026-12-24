@@ -10,6 +10,7 @@ Repo for https://ethanhassett.com
 - [Contents](#contents)
 - [Development](#development)
 - [Deployment](#deployment)
+  - [Infrastructure](#infrastructure)
 
 # Development
 
@@ -48,3 +49,9 @@ Astro 7, Cloudflare adapter 14, and TypeScript 6 are used. TypeScript 7 is defer
 # Deployment
 
 The deployment process follows [GitHub Flow](https://githubflow.github.io). Version 2.0.0 targets Cloudflare Workers, not Pages. GitHub Actions performs PR checks and creates releases; [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) owns application deployment and branch previews.
+
+## Infrastructure
+
+The [site infrastructure](./infrastructure/) is managed via OpenTofu.
+
+DNS records are configured through the `dns_records` variable.

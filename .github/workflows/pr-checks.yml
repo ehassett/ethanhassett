@@ -16,6 +16,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  iac-checks:
+    name: IaC checks
+    uses: ehassett/workflows/.github/workflows/iac-checks.yaml@main
+    with:
+      tool: tofu
+      tool-version: "1.13.13"
+      working-directory: infrastructure
+
   validate-title:
     name: Validate PR title
     runs-on: ubuntu-24.04
