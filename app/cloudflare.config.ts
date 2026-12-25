@@ -10,6 +10,7 @@ export default defineConfig(({ isPreview }) => ({
     previewUrls: true,
     observability: {
       enabled: true,
+      redactQueryString: true,
       logs: {
         headSamplingRate: 1,
         invocationLogs: true,
@@ -19,7 +20,6 @@ export default defineConfig(({ isPreview }) => ({
     },
     env: {
       MAILGUN_DOMAIN: bindings.text("ethanhassett.com"),
-      MAILGUN_ERROR_DETAILS: bindings.text(isPreview ? "enabled" : "disabled"),
       TURNSTILE_SITE_KEY: bindings.text(
         isPreview ? "0x4AAAAAABNLEpdaRKmabBNe" : "0x4AAAAAABNLN_PugeImZoys",
       ),

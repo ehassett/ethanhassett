@@ -9,6 +9,15 @@ const MAILGUN_API_URL = "https://api.mailgun.net/v3";
 // Validation constants
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_MESSAGE_LENGTH = 2000;
+const TURNSTILE_ERROR_CODES = new Set([
+  "missing-input-secret",
+  "invalid-input-secret",
+  "missing-input-response",
+  "invalid-input-response",
+  "bad-request",
+  "timeout-or-duplicate",
+  "internal-error",
+]);
 
 // Route and configuration
 const CONTACT_ROUTE = "/contact";
@@ -87,26 +96,20 @@ async function verifyTurnstile(
   secret: string,
   response: string | null,
   remoteip: string | null,
-): Promise<void> {
-  return fetch(TURNSTILE_VERIFY_URL, {
+): Promise<TurnstileVerificationResult> {
+  const result = await fetch(TURNSTILE_VERIFY_URL, {
     body: JSON.stringify({ secret, response, remoteip }),
     method: "POST",
     headers: { "Content-Type": "application/json" },
-  })
-    .then((res) => res.json() as Promise<TurnstileVerificationResult>)
-    .then((result) => {
-      console.log("Turnstile verification:", result);
-      if (!result.success) {
-        throw new Error(ERROR_MESSAGES.SERVER.TURNSTILE_FAILED);
-      }
-    });
+  });
+  return result.json() as Promise<TurnstileVerificationResult>;
 }
 
 async function sendEmail(
   apiKey: string,
   domain: string,
   contact: ContactData,
-): Promise<void> {
+): Promise<Response> {
   const formData = new FormData();
   formData.set("from", `postmaster@${domain}`);
   formData.set("to", CONTACT_EMAIL);
@@ -116,43 +119,13 @@ async function sendEmail(
     `Name: ${contact.name.value}\nEmail: ${contact.email.value}\nMessage: ${contact.message.value}`,
   );
 
-  let response: Response | undefined;
-  let responseBody: string | undefined;
-  try {
-    response = await fetch(
-      `${MAILGUN_API_URL}/${encodeURIComponent(domain)}/messages`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Basic ${btoa(`${MAILGUN_USERNAME}:${apiKey}`)}`,
-        },
-        body: formData,
-      },
-    );
-    responseBody = await response.text();
-    if (!response.ok) {
-      throw new Error(
-        `${ERROR_MESSAGES.SERVER.MAILGUN_FAILED}: ${response.status}`,
-      );
-    }
-    console.log({
-      status: response.status,
-      body: responseBody,
-    });
-  } catch (error) {
-    if (
-      "MAILGUN_ERROR_DETAILS" in env &&
-      env.MAILGUN_ERROR_DETAILS === "enabled"
-    ) {
-      console.error("Mailgun request failed:", {
-        status: response?.status,
-        details:
-          responseBody ??
-          (error instanceof Error ? error.message : String(error)),
-      });
-    }
-    throw error;
-  }
+  return fetch(`${MAILGUN_API_URL}/${encodeURIComponent(domain)}/messages`, {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${btoa(`${MAILGUN_USERNAME}:${apiKey}`)}`,
+    },
+    body: formData,
+  });
 }
 
 export const onRequest: MiddlewareHandler = async (context, next) => {
@@ -167,6 +140,11 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
       message: { value: "", error: "" },
       serverError: false,
     };
+    let stage: "form" | "turnstile" | "mailgun" | "redirect" = "form";
+    let reason: "unexpected" | "turnstile_rejected" | "mailgun_rejected" =
+      "unexpected";
+    let status: number | undefined;
+    let turnstileCodes: string[] | undefined;
 
     try {
       // Get the form data
@@ -183,19 +161,55 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
       }
 
       // Verify Turnstile
-      await verifyTurnstile(
+      stage = "turnstile";
+      const result = await verifyTurnstile(
         env.TURNSTILE_SECRET_KEY,
         formData.get(FORM_FIELDS.TURNSTILE) as string,
         request.headers.get("CF-Connecting-IP"),
       );
+      if (!result.success) {
+        reason = "turnstile_rejected";
+        if (Array.isArray(result["error-codes"])) {
+          turnstileCodes = result["error-codes"].filter(
+            (code: unknown): code is string =>
+              typeof code === "string" && TURNSTILE_ERROR_CODES.has(code),
+          );
+        }
+        throw new Error(ERROR_MESSAGES.SERVER.TURNSTILE_FAILED);
+      }
 
       // Send the email
-      await sendEmail(env.MAILGUN_API_KEY, env.MAILGUN_DOMAIN, contact);
+      stage = "mailgun";
+      const response = await sendEmail(
+        env.MAILGUN_API_KEY,
+        env.MAILGUN_DOMAIN,
+        contact,
+      );
+      status = response.status;
+      if (!response.ok) {
+        reason = "mailgun_rejected";
+        throw new Error(ERROR_MESSAGES.SERVER.MAILGUN_FAILED);
+      }
+      console.log({ event: "contact.accepted", status });
 
       // Redirect to success page
+      stage = "redirect";
+      status = undefined;
       return redirect(SUCCESS_REDIRECT_URL, HTTP_STATUS.SEE_OTHER);
     } catch (error) {
-      console.error(error);
+      console.error({
+        event: "contact.failed",
+        stage,
+        reason,
+        status,
+        turnstileCodes,
+        errorType:
+          error instanceof TypeError
+            ? "TypeError"
+            : error instanceof Error
+              ? "Error"
+              : "NonError",
+      });
 
       // Preserve form data and add server error flag
       contact.serverError = true;
