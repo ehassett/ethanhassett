@@ -1,10 +1,10 @@
 import type { MiddlewareHandler } from "astro";
 import { env } from "cloudflare:workers";
-import Mailgun from "mailgun.js";
 
 // API URLs
 const TURNSTILE_VERIFY_URL =
   "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+const MAILGUN_API_URL = "https://api.mailgun.net/v3";
 
 // Validation constants
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -107,35 +107,48 @@ async function sendEmail(
   domain: string,
   contact: ContactData,
 ): Promise<void> {
-  const mailgun = new Mailgun(FormData);
-  const mg = mailgun.client({
-    username: MAILGUN_USERNAME,
-    key: apiKey,
-    useFetch: true,
-  });
+  const formData = new FormData();
+  formData.set("from", `postmaster@${domain}`);
+  formData.set("to", CONTACT_EMAIL);
+  formData.set("subject", `Contact Form Submission: ${contact.name.value}`);
+  formData.set(
+    "text",
+    `Name: ${contact.name.value}\nEmail: ${contact.email.value}\nMessage: ${contact.message.value}`,
+  );
 
+  let response: Response | undefined;
+  let responseBody: string | undefined;
   try {
-    const msg = await mg.messages.create(domain, {
-      from: `postmaster@${domain}`,
-      to: [CONTACT_EMAIL],
-      subject: `Contact Form Submission: ${contact.name.value}`,
-      text: `Name: ${contact.name.value}\nEmail: ${contact.email.value}\nMessage: ${contact.message.value}`,
+    response = await fetch(
+      `${MAILGUN_API_URL}/${encodeURIComponent(domain)}/messages`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${btoa(`${MAILGUN_USERNAME}:${apiKey}`)}`,
+        },
+        body: formData,
+      },
+    );
+    responseBody = await response.text();
+    if (!response.ok) {
+      throw new Error(
+        `${ERROR_MESSAGES.SERVER.MAILGUN_FAILED}: ${response.status}`,
+      );
+    }
+    console.log({
+      status: response.status,
+      body: responseBody,
     });
-    console.log(msg);
   } catch (error) {
     if (
       "MAILGUN_ERROR_DETAILS" in env &&
-      env.MAILGUN_ERROR_DETAILS === "enabled" &&
-      typeof error === "object" &&
-      error !== null &&
-      "type" in error &&
-      error.type === "MailgunAPIError" &&
-      "details" in error &&
-      "status" in error
+      env.MAILGUN_ERROR_DETAILS === "enabled"
     ) {
       console.error("Mailgun request failed:", {
-        status: error.status,
-        details: error.details,
+        status: response?.status,
+        details:
+          responseBody ??
+          (error instanceof Error ? error.message : String(error)),
       });
     }
     throw error;
