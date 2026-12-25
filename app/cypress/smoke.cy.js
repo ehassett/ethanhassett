@@ -13,4 +13,18 @@ describe("site", () => {
     cy.visit("/contact");
     cy.get("form#contact").should("be.visible");
   });
+
+  it("loads the resume", () => {
+    cy.visit("/resume");
+    cy.contains("Experience").should("be.visible");
+    cy.contains("Education").should("be.visible");
+  });
+
+  it("shows the not-found page for an unknown route", () => {
+    cy.request({ url: "/not-a-real-page", failOnStatusCode: false })
+      .its("status")
+      .should("eq", 404);
+    cy.visit("/not-a-real-page", { failOnStatusCode: false });
+    cy.contains("404: Not Found").should("be.visible");
+  });
 });
