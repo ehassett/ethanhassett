@@ -138,7 +138,7 @@ jobs:
           DEBUG: vite:deps
           CF_SEND_TELEMETRY: "false"
 
-      - name: Run smoke tests
+      - name: Run Cypress tests
         id: cypress
         uses: cypress-io/github-action@v7
         with:
@@ -166,5 +166,5 @@ jobs:
           grep -Fq 'Scan completed in' "$RUNNER_TEMP/astro-dev.log"
           grep -Eq 'renaming .*/deps_ssr_temp_.* to .*/deps_ssr' "$RUNNER_TEMP/astro-dev.log"
 
-      - name: Build and dry-run Worker deployment
-        run: npm run build && npm exec -- cf deploy --prebuilt --dry-run
+      - name: Test and dry-run Worker deployment
+        run: npm run test:server && npm exec -- cf deploy --prebuilt --dry-run
