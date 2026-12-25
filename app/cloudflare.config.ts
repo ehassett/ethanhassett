@@ -8,6 +8,15 @@ export default defineConfig(({ isPreview }) => ({
     entrypoint: "@astrojs/cloudflare/entrypoints/server",
     workersDev: false,
     previewUrls: true,
+    observability: {
+      enabled: true,
+      logs: {
+        headSamplingRate: 1,
+        invocationLogs: true,
+        persist: true,
+      },
+      traces: { enabled: false },
+    },
     env: {
       MAILGUN_DOMAIN: bindings.text("ethanhassett.com"),
       TURNSTILE_SITE_KEY: bindings.text(
