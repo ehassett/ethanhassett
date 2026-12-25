@@ -114,14 +114,32 @@ async function sendEmail(
     useFetch: true,
   });
 
-  await mg.messages
-    .create(domain, {
+  try {
+    const msg = await mg.messages.create(domain, {
       from: `postmaster@${domain}`,
       to: [CONTACT_EMAIL],
       subject: `Contact Form Submission: ${contact.name.value}`,
       text: `Name: ${contact.name.value}\nEmail: ${contact.email.value}\nMessage: ${contact.message.value}`,
-    })
-    .then((msg) => console.log(msg));
+    });
+    console.log(msg);
+  } catch (error) {
+    if (
+      "MAILGUN_ERROR_DETAILS" in env &&
+      env.MAILGUN_ERROR_DETAILS === "enabled" &&
+      typeof error === "object" &&
+      error !== null &&
+      "type" in error &&
+      error.type === "MailgunAPIError" &&
+      "details" in error &&
+      "status" in error
+    ) {
+      console.error("Mailgun request failed:", {
+        status: error.status,
+        details: error.details,
+      });
+    }
+    throw error;
+  }
 }
 
 export const onRequest: MiddlewareHandler = async (context, next) => {
