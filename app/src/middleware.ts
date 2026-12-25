@@ -44,7 +44,7 @@ const ERROR_MESSAGES = {
     EMAIL_INVALID: "Please enter a valid email.",
     MESSAGE_REQUIRED: "Please enter a message.",
     MESSAGE_TOO_LONG: (max: number) =>
-      `Message must be less than ${max} characters.`,
+      `Message must be ${max} characters or fewer.`,
   },
   SERVER: {
     TURNSTILE_FAILED: "Turnstile verification failed",
@@ -79,10 +79,9 @@ function validateContactData(contact: ContactData): boolean {
   ) {
     contact.email.error = ERROR_MESSAGES.VALIDATION.EMAIL_INVALID;
   }
-  if (typeof contact.message.value !== "string") {
+  if (contact.message.value.length < 1) {
     contact.message.error = ERROR_MESSAGES.VALIDATION.MESSAGE_REQUIRED;
-  }
-  if (contact.message.value.length > MAX_MESSAGE_LENGTH) {
+  } else if (contact.message.value.length > MAX_MESSAGE_LENGTH) {
     contact.message.error =
       ERROR_MESSAGES.VALIDATION.MESSAGE_TOO_LONG(MAX_MESSAGE_LENGTH);
   }
@@ -149,9 +148,12 @@ export const onRequest: MiddlewareHandler = async (context, next) => {
     try {
       // Get the form data
       const formData = await request.formData();
-      contact.name.value = formData.get(FORM_FIELDS.NAME) as string;
-      contact.email.value = formData.get(FORM_FIELDS.EMAIL) as string;
-      contact.message.value = formData.get(FORM_FIELDS.MESSAGE) as string;
+      const name = formData.get(FORM_FIELDS.NAME);
+      const email = formData.get(FORM_FIELDS.EMAIL);
+      const message = formData.get(FORM_FIELDS.MESSAGE);
+      contact.name.value = typeof name === "string" ? name : "";
+      contact.email.value = typeof email === "string" ? email : "";
+      contact.message.value = typeof message === "string" ? message : "";
 
       // Validate the data
       const hasErrors = validateContactData(contact);
